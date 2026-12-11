@@ -61,6 +61,12 @@ function prompt {
     $location = Get-Location
     $branch = Get-GitHead
 
+    # Ctrl+C always sets $? to false. For a stopped command, let the
+    # program's exit code decide, so a clean shutdown (exit 0) isn't an error.
+    $stopped = (Get-History -Count 1).ExecutionStatus -eq 'Stopped'
+    $hasExitCode = $exitCode -is [int] -and $exitCode -ne 0
+    $failed = if ($stopped) { $hasExitCode } else { -not $ok }
+
     Write-Host ""
     Write-Host "$location " -NoNewline -ForegroundColor Green
 
@@ -68,12 +74,12 @@ function prompt {
         Write-Host "($branch) " -NoNewline -ForegroundColor Cyan
     }
 
-    if (-not $ok -and $exitCode -is [int] -and $exitCode -ne 0) {
+    if ($failed -and $hasExitCode) {
         Write-Host "[$exitCode]" -NoNewline -ForegroundColor Red
     }
 
     Write-Host ""
-    $markerColor = if ($ok) { 'Gray' } else { 'Red' }
+    $markerColor = if ($failed) { 'Red' } else { 'Gray' }
     Write-Host '$' -NoNewline -ForegroundColor $markerColor
     $global:LASTEXITCODE = $exitCode
     return " "
