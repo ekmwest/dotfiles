@@ -111,6 +111,14 @@ function kid {
     & (Join-Path $KitRepo "kit.exe") @args
 }
 
+function kid-launcher {
+    $exe = Join-Path ([IO.Path]::GetTempPath()) "kit-launcher.exe"
+    go build -C $KitRepo -ldflags "-X main.version=v0.0.0-local" -o $exe
+    if (-not $?) { Write-Error "kid-launcher: build failed, kit not run."; return }
+
+    & $exe @args
+}
+
 
 Set-Variable PlaygroundRoot -Value "C:\src\playground" -Option ReadOnly -Force
 
